@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Getting Productive with Claude Code — Stunna Knowledge Share</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --daybreak: #FC5200;
+    --sand: #F3F2ED;
+    --white: #FFFFFF;
+    --black: #000000;
+    --navy: #0B1527;
+    --maroon: #4D0000;
+    --moss: #082929;
+    --lemon: #FFD800;
+    --teal: #00CCD7;
+    --dark-surface: #1A1A1A;
+    --muted: #999999;
+    --body-dark: #CCCCCC;
+    --body-secondary: #555555;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--black);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .deck {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 5vh 7vw;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.45s ease;
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* --- Modes --- */
+  .slide.light { background: var(--sand); color: var(--black); }
+  .slide.dark { background: var(--navy); color: var(--white); }
+  .slide.accent { background: var(--daybreak); color: var(--white); }
+
+  /* --- Typography --- */
+  .eyebrow {
+    font-size: clamp(11px, 1.2vw, 16px);
+    font-weight: 400;
+    color: var(--daybreak);
+    margin-bottom: 0.6em;
+    letter-spacing: 0.03em;
+  }
+  .dark .eyebrow, .accent .eyebrow { color: rgba(255,255,255,0.7); }
+
+  h1 {
+    font-size: clamp(28px, 4.2vw, 64px);
+    font-weight: 700;
+    line-height: 1.05;
+    margin-bottom: 0.3em;
+  }
+
+  h2 {
+    font-size: clamp(24px, 3vw, 48px);
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 0.4em;
+  }
+
+  h3 {
+    font-size: clamp(16px, 1.8vw, 28px);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 0.3em;
+  }
+
+  p, li {
+    font-size: clamp(14px, 1.4vw, 22px);
+    line-height: 1.55;
+  }
+
+  .light p, .light li { color: var(--body-secondary); }
+  .dark p, .dark li { color: var(--body-dark); }
+
+  .subtitle {
+    font-size: clamp(16px, 1.8vw, 28px);
+    font-weight: 400;
+    opacity: 0.75;
+    margin-top: 0.2em;
+  }
+
+  .orange { color: var(--daybreak); }
+  .teal { color: var(--teal); }
+  .lemon { color: var(--lemon); }
+
+  ul { list-style: none; padding: 0; }
+  ul li {
+    padding-left: 1.3em;
+    position: relative;
+    margin-bottom: 0.5em;
+  }
+  ul li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 0.45em;
+    height: 0.45em;
+    border-radius: 50%;
+    background: var(--daybreak);
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: rgba(0,0,0,0.06);
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+  }
+  .dark .mono { background: rgba(255,255,255,0.08); }
+
+  /* --- Layout helpers --- */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4vw;
+    align-items: start;
+    margin-top: 2vh;
+  }
+
+  .three-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 3vw;
+    margin-top: 2vh;
+  }
+
+  .card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 2em 1.8em;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.04);
+  }
+  .dark .card {
+    background: var(--dark-surface);
+    box-shadow: none;
+  }
+
+  .card h3 { margin-bottom: 0.5em; }
+
+  .callout {
+    border-left: 4px solid var(--daybreak);
+    padding: 1em 1.5em;
+    background: rgba(252, 82, 0, 0.06);
+    border-radius: 0 8px 8px 0;
+    margin-top: 1.5em;
+    font-size: clamp(13px, 1.3vw, 20px);
+  }
+  .dark .callout { background: rgba(252, 82, 0, 0.12); }
+
+  .placeholder-card {
+    background: var(--white);
+    border: 2px dashed #ccc;
+    border-radius: 12px;
+    padding: 3em 2em;
+    text-align: center;
+    margin-top: 2vh;
+  }
+  .placeholder-card p {
+    color: var(--muted);
+    font-style: italic;
+    font-size: clamp(14px, 1.3vw, 20px);
+  }
+
+  /* --- Progress bar --- */
+  .progress {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: var(--daybreak);
+    transition: width 0.4s ease;
+    z-index: 100;
+  }
+
+  /* --- Slide counter --- */
+  .slide-counter {
+    position: fixed;
+    bottom: 1.5vh;
+    right: 2vw;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    z-index: 100;
+  }
+
+  /* --- Nav hint --- */
+  .nav-hint {
+    position: fixed;
+    bottom: 1.5vh;
+    left: 2vw;
+    font-size: 11px;
+    color: var(--muted);
+    z-index: 100;
+    opacity: 0.6;
+  }
+
+  /* --- Strava logo SVG inline --- */
+  .strava-logo {
+    width: clamp(32px, 3vw, 48px);
+    height: auto;
+    margin-bottom: 1.5em;
+  }
+
+  /* --- Level ladder --- */
+  .level-ladder {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.8vw;
+    margin-top: 2vh;
+  }
+  .level-item {
+    padding: 0.6em 0.8em;
+    border-radius: 8px;
+    font-size: clamp(10px, 1vw, 14px);
+    line-height: 1.3;
+    transition: transform 0.2s;
+  }
+  .level-item strong {
+    display: block;
+    font-size: 1.1em;
+    margin-bottom: 0.15em;
+  }
+  .level-item.phase-1 { background: #E8F5E9; color: #2E7D32; }
+  .level-item.phase-2 { background: #FFF8E1; color: #F57F17; }
+  .level-item.phase-3 { background: #FBE9E7; color: #BF360C; }
+  .level-item.phase-4 { background: #EDE7F6; color: #4527A0; }
+
+  /* --- Hype curve SVG --- */
+  .hype-curve-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2vh;
+  }
+  .hype-curve-container svg { width: 100%; max-width: 900px; height: auto; }
+
+  /* --- Hierarchy pyramid --- */
+  .pyramid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6vh;
+    margin-top: 2vh;
+  }
+  .pyramid-row {
+    display: flex;
+    align-items: center;
+    gap: 1.5vw;
+    width: 100%;
+  }
+  .pyramid-bar {
+    height: clamp(36px, 4.5vh, 52px);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: clamp(11px, 1.1vw, 16px);
+    color: var(--white);
+    text-align: center;
+    padding: 0 1em;
+    line-height: 1.2;
+  }
+  .pyramid-label {
+    font-size: clamp(11px, 1vw, 15px);
+    color: var(--body-dark);
+    min-width: 14vw;
+    text-align: right;
+  }
+  .pyramid-mult {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(11px, 1vw, 15px);
+    color: var(--daybreak);
+    min-width: 10vw;
+  }
+
+  /* --- Stats grid --- */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.3em 1.5em;
+    align-items: center;
+    margin-top: 1.5vh;
+    font-size: clamp(12px, 1.15vw, 17px);
+  }
+  .stats-grid .rank {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    font-size: 0.85em;
+    text-align: right;
+    min-width: 2em;
+  }
+  .stats-grid .name { font-weight: 500; }
+  .stats-grid .bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+  .stats-grid .bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--daybreak);
+  }
+  .stats-grid .count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+
+  /* --- FAQ grid --- */
+  .faq-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2vw;
+    margin-top: 2vh;
+  }
+  .faq-item {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 1.5em;
+  }
+  .dark .faq-item { background: var(--dark-surface); }
+  .faq-item .complaint {
+    font-weight: 700;
+    color: var(--daybreak);
+    font-size: clamp(13px, 1.2vw, 18px);
+    margin-bottom: 0.4em;
+  }
+  .faq-item p {
+    font-size: clamp(12px, 1.1vw, 16px) !important;
+    line-height: 1.5;
+  }
+
+  /* --- Case study flow --- */
+  .cs-flow {
+    display: flex;
+    gap: 0.8vw;
+    margin-top: 1.5vh;
+    align-items: stretch;
+  }
+  .cs-step {
+    flex: 1;
+    background: var(--white);
+    border-radius: 10px;
+    padding: 1.2em 1em;
+    position: relative;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.04);
+  }
+  .dark .cs-step { background: var(--dark-surface); }
+  .cs-step::after {
+    content: '→';
+    position: absolute;
+    right: -1.2vw;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: clamp(14px, 1.5vw, 22px);
+    color: var(--daybreak);
+    font-weight: 700;
+  }
+  .cs-step:last-child::after { content: none; }
+  .cs-step .step-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(10px, 0.9vw, 13px);
+    color: var(--daybreak);
+    margin-bottom: 0.3em;
+    font-weight: 500;
+  }
+  .cs-step h3 {
+    font-size: clamp(12px, 1.1vw, 17px);
+    margin-bottom: 0.3em;
+  }
+  .cs-step p {
+    font-size: clamp(11px, 1vw, 15px) !important;
+    line-height: 1.4;
+  }
+  .cs-tag {
+    display: inline-block;
+    background: rgba(252, 82, 0, 0.1);
+    color: var(--daybreak);
+    font-size: clamp(10px, 0.85vw, 13px);
+    font-weight: 700;
+    padding: 0.2em 0.6em;
+    border-radius: 4px;
+    margin-right: 0.4em;
+    margin-bottom: 0.3em;
+  }
+  .dark .cs-tag { background: rgba(252, 82, 0, 0.2); }
+  .cs-outcome {
+    margin-top: 1.5vh;
+    padding: 0.8em 1.2em;
+    background: #E8F5E9;
+    border-radius: 8px;
+    border-left: 4px solid #2E7D32;
+    font-size: clamp(12px, 1.1vw, 16px);
+  }
+  .cs-outcome strong { color: #2E7D32; }
+
+  @media (max-width: 800px) {
+    .cs-flow { flex-direction: column; }
+    .cs-step::after { content: '↓'; right: 50%; top: auto; bottom: -1.2em; transform: translateX(50%); }
+  }
+
+  /* --- Responsive --- */
+  @media (max-width: 800px) {
+    .two-col, .three-col, .faq-grid { grid-template-columns: 1fr; }
+    .level-ladder { grid-template-columns: 1fr 1fr; }
+    .slide { padding: 3vh 5vw; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+<!-- ==================== SLIDE 1: COVER ==================== -->
+<div class="slide dark active" data-slide="0">
+  <svg class="strava-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <polygon fill="#FC5200" points="41.42,34.91 36.68,34.91 32,25.27 22.06,45.73 17.32,45.73 32,16.27"/>
+    <polygon fill="#FC5200" opacity="0.6" points="41.42,34.91 36.68,45.73 32,36.09 36.68,34.91 41.42,34.91"/>
+  </svg>
+  <p class="eyebrow">Stunna knowledge share</p>
+  <h1>Getting productive<br>with <span class="orange">Claude Code</span></h1>
+  <p class="subtitle" style="margin-top: 1em;">Zaki Shaheen · Staff iOS Engineer · Mosaic / SDMA</p>
+  <p class="subtitle" style="font-size: clamp(12px, 1.2vw, 18px); opacity: 0.5; margin-top: 0.5em;">April 2026</p>
+</div>
+
+<!-- ==================== SLIDE 2: THE EXOSKELETON ==================== -->
+<div class="slide light" data-slide="1">
+  <p class="eyebrow">Philosophy</p>
+  <h2>Claude Code is an <span class="orange">exoskeleton</span></h2>
+  <div class="two-col">
+    <div>
+      <p style="margin-bottom:1em;">Exoskeletons make you powerful — but clumsy if you don't learn them.</p>
+      <p style="margin-bottom:1em;">Our goal: <strong>Write production-quality code. No slop.</strong></p>
+      <div class="callout">
+        <strong>Slop</strong> = code that doesn't sit well with the rest of the codebase, wasn't needed, and isn't welcomed by other engineers.
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:0.5em;">Right tool, right job</h3>
+      <ul>
+        <li>Sometimes it's better to open your text editor</li>
+        <li>A lot of times it's better to talk to a colleague</li>
+        <li>Claude Code shines when you learn <em>when</em> to use it — not just <em>how</em></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 3: SELF-CENSORSHIP ==================== -->
+<div class="slide accent" data-slide="2">
+  <p class="eyebrow">Mindset</p>
+  <h2>Drop the self-censorship</h2>
+  <div style="max-width: 700px; margin-top: 1.5em;">
+    <ul>
+      <li style="margin-bottom:1em;"><strong>Don't judge yourself</strong> for using AI. You're graduating to a higher level of software building.</li>
+      <li style="margin-bottom:1em;"><strong>Don't worry about being judged</strong> by others — especially managers.</li>
+      <li><strong>Don't worry (yet) about cost.</strong> Token usage is an investment in speed and learning.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 4: HYPE CURVE ==================== -->
+<div class="slide light" data-slide="3">
+  <p class="eyebrow">The journey</p>
+  <h2>Where are you on the <span class="orange">hype curve</span>?</h2>
+  <div class="hype-curve-container">
+    <svg viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg">
+      <!-- Axes -->
+      <line x1="80" y1="370" x2="860" y2="370" stroke="#0B1527" stroke-width="2"/>
+      <line x1="80" y1="370" x2="80" y2="30" stroke="#0B1527" stroke-width="2"/>
+      <!-- Axis labels -->
+      <text x="470" y="410" text-anchor="middle" font-family="DM Sans" font-size="16" font-weight="700" fill="#0B1527">Time</text>
+      <text x="30" y="200" text-anchor="middle" font-family="DM Sans" font-size="16" font-weight="700" fill="#0B1527" transform="rotate(-90, 30, 200)">Expectations</text>
+      <!-- Curve -->
+      <path d="M 100,350 C 140,340 180,300 220,160 C 250,60 280,50 300,50 C 320,50 350,80 380,200 C 410,310 440,340 480,350 C 530,365 600,340 680,280 C 740,240 800,210 860,195" stroke="#0B1527" stroke-width="3.5" fill="none"/>
+      <!-- Phase labels -->
+      <text x="140" y="365" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#999">Innovation</text>
+      <text x="140" y="380" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#999">Trigger</text>
+      <text x="300" y="35" text-anchor="middle" font-family="DM Sans" font-size="13" font-weight="700" fill="#0B1527">Peak of inflated</text>
+      <text x="300" y="52" text-anchor="middle" font-family="DM Sans" font-size="13" font-weight="700" fill="#0B1527">expectations</text>
+      <text x="475" y="368" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#999">Trough of</text>
+      <text x="475" y="383" text-anchor="middle" font-family="DM Sans" font-size="12" fill="#999">disillusionment</text>
+      <text x="660" y="265" text-anchor="middle" font-family="DM Sans" font-size="13" font-weight="500" fill="#FC5200" transform="rotate(-22, 660, 265)">Slope of enlightenment</text>
+      <text x="830" y="178" text-anchor="middle" font-family="DM Sans" font-size="13" font-weight="700" fill="#0B1527">Plateau of</text>
+      <text x="830" y="195" text-anchor="middle" font-family="DM Sans" font-size="13" font-weight="700" fill="#0B1527">productivity</text>
+      <!-- Annotation markers -->
+      <circle cx="220" cy="160" r="6" fill="#FC5200" opacity="0.5"/>
+      <text x="218" y="140" text-anchor="middle" font-family="DM Sans" font-size="11" fill="#FC5200">"It writes code for me!"</text>
+      <circle cx="480" cy="352" r="6" fill="#FC5200" opacity="0.5"/>
+      <text x="480" y="340" text-anchor="middle" font-family="DM Sans" font-size="11" fill="#FC5200">"It's confidently wrong..."</text>
+      <circle cx="780" cy="215" r="6" fill="#FC5200" opacity="0.5"/>
+      <text x="760" y="240" text-anchor="middle" font-family="DM Sans" font-size="11" fill="#FC5200">"I know when to use it"</text>
+    </svg>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 5: 16 LEVELS ==================== -->
+<div class="slide light" data-slide="4">
+  <p class="eyebrow">The progression</p>
+  <h2>16 levels of coding with agents</h2>
+  <div class="level-ladder">
+    <div class="level-item phase-1"><strong>1–2</strong>Hand-written code → Copilot as smarter autocomplete</div>
+    <div class="level-item phase-1"><strong>3–4</strong>Cursor partial writes → Cursor agentic mode, you review</div>
+    <div class="level-item phase-2"><strong>5–6</strong>Claude Code single-agent → prompts-only workflow, slash commands</div>
+    <div class="level-item phase-2"><strong>7–8</strong>Skills + context mgmt → confident smaller task delegation</div>
+    <div class="level-item phase-3"><strong>9–10</strong>Multiple instances → agent teams for coordination</div>
+    <div class="level-item phase-3"><strong>11–12</strong>Permission fatigue → <span class="mono">--dangerously-skip-permissions</span></div>
+    <div class="level-item phase-4"><strong>13–14</strong>Parallel sessions → orchestrators for workflow coordination</div>
+    <div class="level-item phase-4"><strong>15–16</strong>Contributing to orchestrators → building your own</div>
+  </div>
+  <div class="callout" style="margin-top:1.5em;">
+    <strong>Most of this room is likely between levels 5–9.</strong> The biggest gains come from mastering planning and context management (levels 7–8).
+  </div>
+</div>
+
+<!-- ==================== SLIDE 6: AXE SHARP ==================== -->
+<div class="slide dark" data-slide="5">
+  <p class="eyebrow">Foundations</p>
+  <h2>Keep your axe sharp</h2>
+  <div class="two-col" style="margin-top:1em;">
+    <div>
+      <h3 style="margin-bottom:0.6em;">Setup hygiene</h3>
+      <ul>
+        <li>Keep Claude Code <strong>up to date</strong> — always latest version</li>
+        <li>Ensure you're on the <strong>smartest model</strong> available</li>
+        <li>Review <span class="mono">~/.claude/settings.json</span> regularly</li>
+        <li>Keep your <span class="mono">~/.zshrc</span> sharp</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-bottom:0.6em;">Pro tips</h3>
+      <ul>
+        <li>Use <strong>tmux</strong> for multiple sessions</li>
+        <li>Read: <span style="color:var(--teal);">code.claude.com/docs/en/settings</span></li>
+        <li>Periodically review your CLAUDE.md files — a bad line there = 100k+ lines of bad code downstream</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 7: CODEBASE FAMILIARITY ==================== -->
+<div class="slide light" data-slide="6">
+  <p class="eyebrow">Getting started</p>
+  <h2>Getting familiar with <span class="orange">any codebase</span></h2>
+  <p style="margin-bottom: 1.5em;">The biggest challenge: <strong>where do I even start?</strong></p>
+  <div class="three-col">
+    <div class="card">
+      <h3>Explore dev tooling</h3>
+      <p>Build scripts, CI configs, test harnesses. Understand what's already there before you build.</p>
+    </div>
+    <div class="card">
+      <h3>Visual debugging</h3>
+      <p>Xcode's visual debugger, screenshots + Claude Code ("where does this view show up?"), Proxyman for network tracing.</p>
+    </div>
+    <div class="card">
+      <h3>Code & service search</h3>
+      <p>Code search ("which class implements Activity Detail?"), service-finder ("how do push notifications work across Strava?").</p>
+    </div>
+  </div>
+  <div class="callout">
+    <strong>For Runna engineers:</strong> These techniques apply to any new codebase. Claude Code + search is your fastest ramp-up tool.
+  </div>
+</div>
+
+<!-- ==================== SLIDES 8-12: CASE STUDIES ==================== -->
+<div class="slide accent" data-slide="7">
+  <p class="eyebrow">Case studies</p>
+  <h1>Real work,<br>real lessons</h1>
+  <p class="subtitle" style="opacity:0.85;">Six projects where Claude Code made a difference — and where it didn't.</p>
+</div>
+
+<div class="slide light" data-slide="8">
+  <p class="eyebrow">Case study 1 — Refactoring to familiar patterns</p>
+  <h2>CDP refactor</h2>
+  <p style="margin-bottom:0.3em;"><span class="cs-tag">Claude as researcher</span><span class="cs-tag">Prime Radiant</span><span class="cs-tag">Screenshot tests</span></p>
+  <div class="cs-flow">
+    <div class="cs-step">
+      <div class="step-num">01</div>
+      <h3>The problem</h3>
+      <p>CDP was built in modular (SDUI). Phillip started SwiftUI work but didn't follow Unified Data Flow or state/reducer patterns. Unfamiliar to the rest of the team.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">02</div>
+      <h3>Finish first, then refactor</h3>
+      <p>Completed the existing work as-is. Then used Claude to study good UDF/state-reducer examples across the codebase — landed on the Reporting library as the reference architecture.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">03</div>
+      <h3>Screenshot tests as guardrails</h3>
+      <p>Created screenshot tests before touching anything. Visual regression = safety net for the entire decomposition.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">04</div>
+      <h3>Decompose with Prime Radiant</h3>
+      <p>Feature-by-feature migration to new architecture over several days. Each step verified against screenshot baselines.</p>
+    </div>
+  </div>
+  <div class="cs-outcome"><strong>Lesson:</strong> Use Claude to study your own codebase's patterns first. Don't let it invent new ones — make it learn your team's conventions.</div>
+</div>
+
+<div class="slide light" data-slide="9">
+  <p class="eyebrow">Case study 2 — Navigating a technical stalemate</p>
+  <h2>CDP sponsored video</h2>
+  <p style="margin-bottom:0.3em;"><span class="cs-tag">Context engineering</span><span class="cs-tag">Multiple exploration paths</span><span class="cs-tag">SwiftUI + UIKit bridge</span></p>
+  <div class="cs-flow">
+    <div class="cs-step">
+      <div class="step-num">01</div>
+      <h3>The stalemate</h3>
+      <p>S4B wanted full-screen video with snappy parallax. Modular can't do it. Native CDP was SwiftUI — but SwiftUI doesn't play well with complex scroll views and legacy UIKit views.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">02</div>
+      <h3>Explore many paths</h3>
+      <p>Applied advanced context engineering practices. Explored several different approaches with Claude Code — pure SwiftUI, UIKit wrappers, hybrid solutions.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">03</div>
+      <h3>The solution</h3>
+      <p>UIScrollView wrapper exposed to SwiftUI → <span class="mono">ScrollViewWithOffset.swift</span>. Now reused in multiple places across the app.</p>
+    </div>
+  </div>
+  <div class="cs-outcome"><strong>Lesson:</strong> When the team is stuck, use Claude to rapidly prototype multiple paths. The answer often isn't any single suggestion — it's the combination you discover by exploring.</div>
+</div>
+
+<div class="slide light" data-slide="10">
+  <p class="eyebrow">Case study 3 — From idea to feature</p>
+  <h2>Workout analysis view</h2>
+  <p style="margin-bottom:0.3em;"><span class="cs-tag">Jams project</span><span class="cs-tag">Visual debugger</span><span class="cs-tag">Proxyman</span><span class="cs-tag">Figma → SwiftUI</span></p>
+  <div class="cs-flow">
+    <div class="cs-step">
+      <div class="step-num">01</div>
+      <h3>Discover</h3>
+      <p>Started as a Jams idea. Used Xcode's visual debugger to find the relevant view controller. Used Claude Code to understand how the existing code works.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">02</div>
+      <h3>Trace APIs</h3>
+      <p>Used Proxyman to trace which network APIs are involved. Coordinated with JSON (Android side) to update the shared APIs.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">03</div>
+      <h3>Design → Code</h3>
+      <p>Created a visual plan in Figma. Pointed Claude Code at the Figma design, and had it implement the view in SwiftUI.</p>
+    </div>
+  </div>
+  <div class="cs-outcome"><strong>Lesson:</strong> The full-stack discovery loop — visual debugger, network tracing, design handoff — all feed into Claude. Each tool gives it better context for better code.</div>
+</div>
+
+<div class="slide dark" data-slide="11">
+  <p class="eyebrow">Case study 4 — Cutting through technical blubber</p>
+  <h2>Cross-repo work in <span class="mono" style="font-size:0.9em;">feed-api</span></h2>
+  <p style="margin-bottom:0.3em;"><span class="cs-tag">Prime Radiant</span><span class="cs-tag">OpenAPI spec</span><span class="cs-tag">Code generation</span><span class="cs-tag">Cross-platform</span></p>
+  <div class="cs-flow">
+    <div class="cs-step">
+      <div class="step-num">01</div>
+      <h3>No spec exists</h3>
+      <p>Modular has no written spec. Server sends data blindly, client deserializes and hopes. Crashes if server sends something wrong.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">02</div>
+      <h3>Extract a spec</h3>
+      <p>Pointed Claude at iOS deserializing classes → extracted an OpenAPI spec file. Brought it to the Go repo, generated model classes.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">03</div>
+      <h3>Generate hierarchies</h3>
+      <p>Pointed Claude at Active implementation + OpenAPI spec + components.yaml → generated UI component hierarchies in Go.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">04</div>
+      <h3>Expand to web</h3>
+      <p>Now that a spec exists: can a webapp understand it? Can we generate React components from the same spec? Yes.</p>
+    </div>
+  </div>
+  <div class="cs-outcome" style="background:rgba(46,125,50,0.15); border-color:#6CA51D;"><strong>Lesson:</strong> Claude helps you cut through accumulated technical debt incrementally. Extract a spec → generate code → expand to new platforms. Each step unlocks the next.</div>
+</div>
+
+<div class="slide light" data-slide="12">
+  <p class="eyebrow">Case study 5 — The legendary PR</p>
+  <h2>HealthKit bug</h2>
+  <p style="margin-bottom:0.3em;"><span class="cs-tag">Performance</span><span class="cs-tag">Algorithm analysis</span><span class="cs-tag">Claude confirms intuition</span></p>
+  <div class="cs-flow">
+    <div class="cs-step">
+      <div class="step-num">01</div>
+      <h3>Suspicion</h3>
+      <p>While exploring another HealthKit bug, noticed long workouts take forever to upload. Suspected an O(n²) algorithm somewhere.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">02</div>
+      <h3>Independent validation</h3>
+      <p>Without sharing the suspicion, asked Claude to analyze the workout encoding logic. It independently found the same N² problem.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">03</div>
+      <h3>Fix with caching</h3>
+      <p>Together, designed a caching solution. Upload time: minutes → seconds → milliseconds.</p>
+    </div>
+  </div>
+  <div class="cs-outcome"><strong>Lesson:</strong> Use Claude as a second pair of eyes. Don't lead the witness — let it independently confirm your hypothesis. HealthKit auto-upload success rate improved massively; error reports fell off a cliff.</div>
+</div>
+
+<!-- ==================== SLIDE 13: SKILL AUTHORING ==================== -->
+<div class="slide dark" data-slide="13">
+  <p class="eyebrow">Case study 6 — Building and testing skills</p>
+  <h2>Spandex skill <span style="opacity:0.5;">&</span> skill evals</h2>
+  <p style="margin-bottom:0.3em;"><span class="cs-tag">Skill authoring</span><span class="cs-tag">Eval-driven development</span><span class="cs-tag">Design system</span></p>
+  <div class="cs-flow">
+    <div class="cs-step">
+      <div class="step-num">01</div>
+      <h3>Build the skill</h3>
+      <p>Spandex (our design system) has color tokens, spacing tokens in a separate library. Built a skill that converts raw values like <span class="mono">15pt</span> → <span class="mono">spacing.large</span>.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">02</div>
+      <h3>Create an eval file</h3>
+      <p>Used Claude to generate a test file that intentionally uses zero Spandex tokens. Committed this as the eval baseline.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">03</div>
+      <h3>Test v1</h3>
+      <p>Run the skill against the eval file. Hand-review the output. If it looks good, commit the skill.</p>
+    </div>
+    <div class="cs-step">
+      <div class="step-num">04</div>
+      <h3>Prevent regression in v2</h3>
+      <p>Run v2 against the same eval file, diff v1 output vs v2 output. Ensure net improvement — no regressions.</p>
+    </div>
+  </div>
+  <div class="cs-outcome" style="background:rgba(46,125,50,0.15); border-color:#6CA51D;"><strong>Lesson:</strong> Skills need evals, just like code needs tests. And skills <em>are</em> documentation — the Ritmo skill is the only docs Ritmo has. The next engineer doesn't have to figure it out; the next Claude Code engineer doesn't even have to think about it.</div>
+</div>
+
+<!-- ==================== SLIDE 14: PLANNING ==================== -->
+<div class="slide dark" data-slide="14">
+  <p class="eyebrow">The key skill</p>
+  <h2>Planning with Claude Code</h2>
+  <div class="two-col" style="margin-top:1em;">
+    <div>
+      <h3 style="margin-bottom:0.6em;">Claude wants big-bang integration</h3>
+      <ul>
+        <li>Ask for an <strong>iterative plan</strong> — playable at each step</li>
+        <li>Tests: up front, none, or in between — <strong>your call</strong></li>
+        <li>Use our RFC template — Claude loves templates</li>
+        <li>Build your own templates for repeating patterns</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-bottom:0.6em;">Externalize your plans</h3>
+      <ul>
+        <li>Write plans to a <span class="mono">.md</span> file on your filesystem</li>
+        <li>Review plan line-by-line before execution</li>
+        <li>Use <span class="mono">strava/experimental</span> to store plans as markdown — comment on them like a GH PR</li>
+        <li>Your plan file is your <strong>source of truth</strong>, not Claude's memory</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout">
+    <strong>The plan is the product.</strong> A bad plan = thousands of lines of wrong code. A good plan = Claude executes like a machine.
+  </div>
+</div>
+
+<!-- ==================== SLIDE 14: HIERARCHY OF LEVERAGE ==================== -->
+<div class="slide dark" data-slide="15">
+  <p class="eyebrow">From: "Advanced context engineering for agents" — YouTube</p>
+  <h2>Hierarchy of <span class="orange">leverage</span></h2>
+  <p style="margin-bottom:1em; font-size: clamp(13px, 1.2vw, 18px);">Human effort should focus on the highest-leverage parts of the pipeline.</p>
+  <div class="pyramid">
+    <div class="pyramid-row">
+      <div class="pyramid-label">Core infrastructure</div>
+      <div class="pyramid-bar" style="width:92%; background: #BF360C;">1 bad line of CLAUDE.md = 100,000+ bad lines of code</div>
+      <div class="pyramid-mult">100,000×</div>
+    </div>
+    <div class="pyramid-row">
+      <div class="pyramid-label">Wrong problem</div>
+      <div class="pyramid-bar" style="width:76%; background: #D84315;">1 bad line of specification = 10,000+ bad lines</div>
+      <div class="pyramid-mult">10,000×</div>
+    </div>
+    <div class="pyramid-row">
+      <div class="pyramid-label">Misunderstanding</div>
+      <div class="pyramid-bar" style="width:60%; background: #E65100;">1 bad line of research = 1,000+ bad lines</div>
+      <div class="pyramid-mult">1,000×</div>
+    </div>
+    <div class="pyramid-row">
+      <div class="pyramid-label">Wrong solution</div>
+      <div class="pyramid-bar" style="width:44%; background: #EF6C00;">1 bad line of plan = 10–100 bad lines</div>
+      <div class="pyramid-mult">10–100×</div>
+    </div>
+    <div class="pyramid-row">
+      <div class="pyramid-label">Bad code</div>
+      <div class="pyramid-bar" style="width:28%; background: #F57C00;">1 bad line of code = 1 bad line</div>
+      <div class="pyramid-mult">1×</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 15: FAQ ==================== -->
+<div class="slide light" data-slide="16">
+  <p class="eyebrow">FAQ</p>
+  <h2>Common complaints <span style="opacity:0.4;">(& real answers)</span></h2>
+  <div class="faq-grid">
+    <div class="faq-item">
+      <div class="complaint">"Claude writes too much"</div>
+      <p>If it's important to you, you'll read it. The real skill is knowing what to skim and what to study.</p>
+    </div>
+    <div class="faq-item">
+      <div class="complaint">"Claude is confidently wrong"</div>
+      <p>Yes — but the problem isn't Claude's confidence. It's <strong>our confidence in Claude's confidence.</strong> If you don't double-check, confident-wrong is the lesser problem.</p>
+    </div>
+    <div class="faq-item">
+      <div class="complaint">"Claude does things I didn't ask for"</div>
+      <p>It defaults to big-bang integration. Plan iteratively, be specific, and tell it what <em>not</em> to do.</p>
+    </div>
+    <div class="faq-item">
+      <div class="complaint">"Claude forgets everything"</div>
+      <p>Externalize your plan to a <span class="mono">.md</span> file. Claude's memory is your context window — keep it clean and current.</p>
+    </div>
+    <div class="faq-item">
+      <div class="complaint">"I could've done it myself faster"</div>
+      <p>Then build a skill for next time. Your job is to increase your leverage, not to win a single race.</p>
+    </div>
+    <div class="faq-item">
+      <div class="complaint">"Claude is just wrong a lot"</div>
+      <p>Most people can't even detect that — if you can, you're an apex programmer in your domain. Know better? <strong>Tell it better.</strong></p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 16: TOOLS ==================== -->
+<div class="slide dark" data-slide="17">
+  <p class="eyebrow">Toolkit</p>
+  <h2>Plugins, MCP servers & skills</h2>
+  <div class="three-col" style="margin-top:1em;">
+    <div class="card">
+      <h3>Plugins</h3>
+      <ul>
+        <li><strong>Slack</strong> — consume bug threads, draft messages, catch up on conversations</li>
+        <li><strong>Sentry</strong> — pull crashlogs, start analyzing with your help</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>MCP servers</h3>
+      <ul>
+        <li><strong>Atlassian</strong> — look up tasks, break down and write Jira tickets</li>
+        <li><strong>Figma</strong> — read design elements from a given design file</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Skills in <span class="mono" style="font-size:0.85em;">strava/iphone</span></h3>
+      <ul>
+        <li><strong>spandex</strong> — design system token enforcement</li>
+        <li><strong>feature-flags</strong>, <strong>graphql</strong>, <strong>ios-build</strong>, <strong>ios-simulator</strong></li>
+        <li><strong>ios-test-feature</strong>, <strong>ios-test-push</strong>, <strong>localization</strong></li>
+        <li><strong>ritmo</strong> — metering/analytics. Had no docs — the skill <em>is</em> the documentation</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 17: MY STATS ==================== -->
+<div class="slide light" data-slide="18">
+  <p class="eyebrow">Real usage</p>
+  <h2>My skill usage stats</h2>
+  <p style="margin-bottom:0.5em;">What daily Claude Code usage actually looks like (from my stats dashboard):</p>
+  <div class="two-col">
+    <div>
+      <div class="stats-grid">
+        <span class="rank">#1</span><span class="name">start</span><span class="bar-wrap"><span class="bar" style="width:146px;"></span><span class="count">146</span></span>
+        <span class="rank">#2</span><span class="name">strava-build-run</span><span class="bar-wrap"><span class="bar" style="width:61px;"></span><span class="count">61</span></span>
+        <span class="rank">#3</span><span class="name">gist-creator</span><span class="bar-wrap"><span class="bar" style="width:43px;"></span><span class="count">43</span></span>
+        <span class="rank">#4</span><span class="name">morning-ketchup</span><span class="bar-wrap"><span class="bar" style="width:22px;"></span><span class="count">22</span></span>
+        <span class="rank">#5</span><span class="name">service-finder</span><span class="bar-wrap"><span class="bar" style="width:21px;"></span><span class="count">21</span></span>
+        <span class="rank">#6</span><span class="name">prime-radiant:kanban</span><span class="bar-wrap"><span class="bar" style="width:18px;"></span><span class="count">18</span></span>
+        <span class="rank">#7</span><span class="name">spandex</span><span class="bar-wrap"><span class="bar" style="width:15px;"></span><span class="count">15</span></span>
+        <span class="rank">#8</span><span class="name">ios-build</span><span class="bar-wrap"><span class="bar" style="width:15px;"></span><span class="count">15</span></span>
+        <span class="rank">#9</span><span class="name">prime-radiant:worktree</span><span class="bar-wrap"><span class="bar" style="width:8px;"></span><span class="count">8</span></span>
+      </div>
+    </div>
+    <div>
+      <div class="callout">
+        <strong>Key takeaway:</strong> The most-used skills are the mundane ones — starting sessions, building, and daily catchup. The magic isn't in flashy orchestration; it's in automating the boring stuff so you can focus on the hard stuff.
+      </div>
+      <p style="margin-top:1em;">
+        <strong>Skill authoring best practices:</strong><br>
+        <span style="color:var(--daybreak);">platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 18: CONTEXT VIDEO ==================== -->
+<div class="slide light" data-slide="19">
+  <p class="eyebrow">Required watching</p>
+  <h2>Advanced context engineering</h2>
+  <div class="two-col" style="margin-top:1em;">
+    <div>
+      <p style="margin-bottom:1em;">This talk by Dex (founder of Human Layer) is the single best resource on how to get the most from Claude Code.</p>
+      <h3 style="margin-bottom:0.5em;">Key concepts:</h3>
+      <ul>
+        <li><strong>Hierarchy of leverage</strong> — focus on CLAUDE.md, specs, and plans before code</li>
+        <li><strong>Context window management</strong> — externalize, compress, reference</li>
+        <li><strong>Skill design</strong> — extend Claude's domain knowledge</li>
+      </ul>
+      <div class="callout" style="margin-top:1em;">
+        <span style="color:var(--daybreak); font-weight:700;">youtube.com/watch?v=IS_y40zY-hc</span>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:0.5em;">Go deeper</h3>
+      <ul>
+        <li><strong>How Claude Code works:</strong><br><span style="color:var(--daybreak);">ccunpacked.dev</span></li>
+        <li style="margin-top:0.5em;"><strong>Settings reference:</strong><br><span style="color:var(--daybreak);">code.claude.com/docs/en/settings</span></li>
+        <li style="margin-top:0.5em;"><strong>Skill best practices:</strong><br><span style="color:var(--daybreak);">platform.claude.com/docs/.../best-practices</span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 19: CLOSING ==================== -->
+<div class="slide dark" data-slide="20">
+  <svg class="strava-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <polygon fill="#FC5200" points="41.42,34.91 36.68,34.91 32,25.27 22.06,45.73 17.32,45.73 32,16.27"/>
+    <polygon fill="#FC5200" opacity="0.6" points="41.42,34.91 36.68,45.73 32,36.09 36.68,34.91 41.42,34.91"/>
+  </svg>
+  <h1>Questions?</h1>
+  <p class="subtitle" style="margin-top:0.5em;">The best time to start was yesterday. The second best time is after this meeting.</p>
+  <p style="margin-top:2em; font-size: clamp(14px, 1.4vw, 20px); opacity: 0.6;">Zaki Shaheen · @zshaheen · #stunna</p>
+</div>
+
+</div><!-- /deck -->
+
+<!-- Progress bar -->
+<div class="progress" id="progress"></div>
+
+<!-- Slide counter -->
+<div class="slide-counter" id="counter"></div>
+
+<!-- Nav hint -->
+<div class="nav-hint">← → or swipe to navigate</div>
+
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  function goTo(n) {
+    if (n < 0 || n >= total) return;
+    slides[current].classList.remove('active');
+    current = n;
+    slides[current].classList.add('active');
+    document.getElementById('progress').style.width = ((current / (total - 1)) * 100) + '%';
+    document.getElementById('counter').textContent = (current + 1) + ' / ' + total;
+  }
+
+  // Keyboard
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault();
+      goTo(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      goTo(current - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      goTo(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      goTo(total - 1);
+    }
+  });
+
+  // Touch/swipe
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) {
+      dx < 0 ? goTo(current + 1) : goTo(current - 1);
+    }
+  });
+
+  // Click left/right halves
+  document.addEventListener('click', (e) => {
+    if (e.clientX > window.innerWidth * 0.65) goTo(current + 1);
+    else if (e.clientX < window.innerWidth * 0.35) goTo(current - 1);
+  });
+
+  // Init
+  goTo(0);
+})();
+</script>
+</body>
+</html>
